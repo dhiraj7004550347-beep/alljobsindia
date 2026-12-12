@@ -581,6 +581,15 @@ test("PDF title selection preserves listing titles and rejects table fragments",
   );
 });
 
+test("generic PDF attachment labels yield to a recruitment heading inside the PDF", () => {
+  const text = "INDIAN COUNCIL OF MEDICAL RESEARCH ADVERTISEMENT FOR THE RECRUITMENT OF CONSULTANT FOR THE MIPPP UNIT Essential qualifications include a postgraduate degree.";
+  assert.equal(
+    pdfTitle(text, "Application Form (English) (33.78 KB) View"),
+    "ADVERTISEMENT FOR THE RECRUITMENT OF CONSULTANT FOR THE MIPPP UNIT"
+  );
+  assert.equal(pdfTitle("Application form details and instructions only.", "Application Form (English) View"), "Recruitment notification");
+});
+
 test("PDF amendment detection is header-bound and does not reject an active SBI advertisement", () => {
   const title = "RECRUITMENT OF SPECIALIST CADRE OFFICER ON REGULAR BASIS";
   const body = `${title} Official opening and eligibility details. ${"application conditions ".repeat(80)} The Bank may announce an extended last date separately.`;

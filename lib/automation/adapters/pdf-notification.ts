@@ -12,7 +12,7 @@ import type { AdapterResult, CollectedJob, SourceAdapter } from "../types";
 const AMENDMENT_PATTERN = /\b(?:corrigendum|addendum|extension of (?:the )?(?:closing|last) date|(?:closing|last) date (?:has been )?extended|revised (?:closing|last) date)\b/i;
 
 function weakPdfTitle(value: string) {
-  return /^(?:walk[- ]?in interview|recruitment|vacanc(?:y|ies)|advertisement|notification|of vacancies?\b|actual number of vacancies?\b)/i.test(value) ||
+  return /^(?:walk[- ]?in interview|recruitment|vacanc(?:y|ies)|advertisement|notification|of vacancies?\b|actual number of vacancies?\b|application form(?:\s*\((?:english|hindi)\))?(?:\s+\([^)]*\))?(?:\s+view)?|download(?:\s+(?:the\s+)?(?:application|advertisement|notification|form))?|view(?:\s+(?:the\s+)?(?:application|advertisement|notification|form))?|english|hindi)$/i.test(value) ||
     /(?:\uFFFD|à[¤¥]|ï¿½|â|Â)/.test(value);
 }
 
@@ -45,9 +45,8 @@ export function pdfTitle(text: string, fallback: string) {
   const safeFallback = cleanText(fallback).slice(0, 220);
   if (safeFallback && !weakPdfTitle(safeFallback)) return safeFallback;
   const lines = text.split(/\n|(?<=[.!?])\s+/).map(cleanText).filter(Boolean);
-  return (
-    embeddedPdfHeadings(text)[0] || lines.find(strongRecruitmentTitle) || safeFallback || "Recruitment notification"
-  ).slice(0, 220);
+  const embeddedTitle = embeddedPdfHeadings(text)[0] || lines.find(strongRecruitmentTitle);
+  return (embeddedTitle || (safeFallback && !weakPdfTitle(safeFallback) ? safeFallback : "Recruitment notification")).slice(0, 220);
 }
 
 export function isPdfAmendmentNotice(title: string, fallback: string, rawText: string) {
