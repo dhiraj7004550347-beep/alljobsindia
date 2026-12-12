@@ -4,6 +4,7 @@ const pdfRuntimeFiles = [
   "./node_modules/@napi-rs/canvas*/**/*",
   "./node_modules/pdfjs-dist/legacy/build/*.mjs",
   "./node_modules/tesseract.js/**/*",
+  "./node_modules/bmp-js/**/*",
   "./node_modules/tesseract.js-core/**/*",
   "./node_modules/@tesseract.js-data/eng/**/*",
 ];
