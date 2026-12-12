@@ -5,6 +5,8 @@ import { testSource } from "@/lib/automation/engine";
 type Context = { params: Promise<{ id: string }> };
 
 export const dynamic = "force-dynamic";
+// Bound blocked PDF/OCR tests instead of allowing Vercel’s full 300-second default.
+export const maxDuration = 90;
 export const SOURCE_TEST_API_VERSION = "V11-LAUNCH-1";
 
 // Source tests are intentionally write-free, so their abuse guard must not
