@@ -333,6 +333,30 @@ test("SSC official JSON endpoint keeps recruitment notices and rejects result no
   assert.match(parsed.jobs[0].notificationLink, /Notice_of_adv_cgl_2026\.pdf$/);
 });
 
+test("SSC PwBD instruction notices are not classified as recruitment", () => {
+  const source = {
+    id: 3,
+    name: "SSC Official Notice Board",
+    domain: "ssc.gov.in",
+    category: "Government Jobs",
+    startUrl: "https://ssc.gov.in/home/notice-board",
+  };
+  const parsed = parseSscNoticeBoardPayload(
+    JSON.stringify({ data: [{
+      id: "pwbd-instructions-2026",
+      headline: "IMPORTANT NOTICE - Instructions for PwBD Candidates with Locomotor Disability for Selection Post",
+      attachment: { fileName: "notice_11092026.pdf" },
+    }] }),
+    source,
+    source.startUrl,
+    "https://ssc.gov.in/api/general-website/portal/notice-boards?page=1"
+  );
+
+  assert.equal(parsed.recordsScanned, 1);
+  assert.equal(parsed.rawLinks, 1);
+  assert.equal(parsed.jobs.length, 0);
+});
+
 test("DRDO PDF facts support confidence without inventing an apply URL", () => {
   const rawText = `
     DEFENCE BIOENGINEERING AND ELECTROMEDICAL LABORATORY (DEBEL)
