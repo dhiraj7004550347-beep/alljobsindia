@@ -18,7 +18,17 @@ type Source = {
   lastSuccessAt?: string | null;
   consecutiveFailures: number;
 };
-type SourceTestRow = { name: string; status: string; rawLinks: number; parsedJobs: number; wouldAdd: number; errors: number; warning?: string };
+type PreviewJob = {
+  title: string;
+  department?: string | null;
+  lastDate?: string | null;
+  applyLink?: string | null;
+  notificationLink?: string | null;
+  confidence: number;
+  action: string;
+  reason: string;
+};
+type SourceTestRow = { name: string; status: string; rawLinks: number; parsedJobs: number; wouldAdd: number; errors: number; warning?: string; previewJobs: PreviewJob[] };
 
 const emptySource = {
   name: "",
@@ -41,6 +51,8 @@ export default function SourceManagerPage() {
   const [writeRunsEnabled, setWriteRunsEnabled] = useState(false);
   const [testProgress, setTestProgress] = useState("");
   const [testReport, setTestReport] = useState<SourceTestRow[]>([]);
+  const [sourcePreview, setSourcePreview] = useState<PreviewJob[]>([]);
+  const [sourcePreviewName, setSourcePreviewName] = useState("");
 
   const load = useCallback(async () => {
     const [response, statusResponse] = await Promise.all([
@@ -128,6 +140,13 @@ export default function SourceManagerPage() {
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || "Source run failed");
       const result = data.result;
+      if (dryRun) {
+        setSourcePreview(Array.isArray(result.previewJobs) ? result.previewJobs : []);
+        setSourcePreviewName(source.name);
+      } else {
+        setSourcePreview([]);
+        setSourcePreviewName("");
+      }
       setMessage(dryRun
         ? `Read-only test: ${result.testStatus || result.access}. Raw links ${result.rawLinks ?? result.candidates}; recruitment links ${result.recruitmentLinks ?? 0}; unique notices ${result.uniqueNotices ?? 0}; parsed jobs ${result.parsedJobs ?? result.processed}; would add ${result.wouldAdd}; would update ${result.updated}; rejected ${result.rejected ?? 0}; errors ${result.errors}. No Job or source record was written.`
         : `Run finished: raw links ${result.rawLinks ?? result.candidates}; unique notices ${result.uniqueNotices ?? result.processed}; would add ${result.wouldAdd || result.added}.`
@@ -168,6 +187,7 @@ export default function SourceManagerPage() {
             wouldAdd: Number(result?.wouldAdd ?? 0),
             errors: Number(result?.errors ?? 1),
             warning: response.ok ? result?.warnings?.join("; ") : body.error || `HTTP ${response.status}`,
+            previewJobs: Array.isArray(result?.previewJobs) ? result.previewJobs : [],
           };
         } catch (error) {
           results[index] = {
@@ -178,6 +198,7 @@ export default function SourceManagerPage() {
             wouldAdd: 0,
             errors: 1,
             warning: error instanceof Error ? error.message : "Request failed",
+            previewJobs: [],
           };
         }
         completed++;
@@ -228,13 +249,27 @@ export default function SourceManagerPage() {
 
       {message && <div className="rounded-xl border bg-white p-4 text-sm font-semibold">{message}</div>}
 
+      {sourcePreviewName && <section className="rounded-xl border bg-white p-5">
+        <h2 className="text-lg font-bold">{sourcePreviewName}: candidate details</h2>
+        <p className="mt-1 text-sm text-gray-600">Read-only preview. These candidates have not been saved or published.</p>
+        {sourcePreview.length === 0 ? <p className="mt-3 text-sm">The test returned no parsed candidate details.</p> : <div className="mt-4 max-h-[32rem] space-y-3 overflow-auto">
+          {sourcePreview.map((job, index) => <article key={`${job.title}-${index}`} className="rounded-lg border p-3 text-sm">
+            <div className="flex flex-wrap items-center gap-2"><strong>{job.title || "Untitled notice"}</strong><span className="rounded bg-slate-100 px-2 py-1 text-xs font-semibold">{job.action}</span><span className="text-xs text-gray-500">Confidence {Math.round((job.confidence || 0) * 100)}%</span></div>
+            {job.department && <p className="mt-1 text-gray-600">{job.department}</p>}
+            <p className="mt-1">Reason: {job.reason || "No reason provided."}</p>
+            {job.lastDate && <p className="mt-1 text-gray-600">Last date: {job.lastDate}</p>}
+            <div className="mt-2 flex flex-wrap gap-3 text-blue-700">{job.notificationLink && <a href={job.notificationLink} target="_blank" rel="noreferrer">Official notification</a>}{job.applyLink && <a href={job.applyLink} target="_blank" rel="noreferrer">Apply link</a>}</div>
+          </article>)}
+        </div>}
+      </section>}
+
       <section className="rounded-xl border bg-white p-5">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div><h2 className="text-lg font-bold">Read-only source verification</h2><p className="mt-1 text-sm text-gray-600">Tests every registered source without changing trust, enablement, jobs, or publish settings.</p></div>
           <button disabled={busy || sources.length === 0} onClick={() => void testEverySource()} className="rounded-lg border px-4 py-2 font-semibold disabled:opacity-50">{busy ? "Testing sources…" : `Test all ${sources.length} sources`}</button>
         </div>
         {testProgress && <p role="status" className="mt-3 text-sm font-medium">{testProgress}</p>}
-        {testReport.length > 0 && <div className="mt-4 max-h-96 overflow-auto rounded-lg border"><table className="w-full text-left text-sm"><thead className="sticky top-0 bg-slate-50"><tr>{["Source", "Result", "Raw links", "Parsed", "Would add", "Errors", "Warnings"].map((label) => <th className="p-2" key={label}>{label}</th>)}</tr></thead><tbody>{testReport.map((row, index) => <tr className="border-t align-top" key={`${row.name}-${index}`}><td className="p-2">{row.name}</td><td className="p-2 font-semibold">{row.status}</td><td className="p-2">{row.rawLinks}</td><td className="p-2">{row.parsedJobs}</td><td className="p-2">{row.wouldAdd}</td><td className="p-2">{row.errors}</td><td className="max-w-sm p-2 text-xs text-gray-600">{row.warning || "—"}</td></tr>)}</tbody></table></div>}
+        {testReport.length > 0 && <div className="mt-4 max-h-96 overflow-auto rounded-lg border"><table className="w-full text-left text-sm"><thead className="sticky top-0 bg-slate-50"><tr>{["Source", "Result", "Raw links", "Parsed", "Would add", "Errors", "Warnings"].map((label) => <th className="p-2" key={label}>{label}</th>)}</tr></thead><tbody>{testReport.map((row, index) => <tr className="border-t align-top" key={`${row.name}-${index}`}><td className="p-2">{row.name}</td><td className="p-2 font-semibold">{row.status}</td><td className="p-2">{row.rawLinks}</td><td className="p-2">{row.parsedJobs}</td><td className="p-2">{row.wouldAdd}</td><td className="p-2">{row.errors}</td><td className="max-w-sm p-2 text-xs text-gray-600">{row.warning || "—"}{row.previewJobs.length > 0 && <details className="mt-2"><summary className="cursor-pointer font-semibold text-blue-700">{row.previewJobs.length} candidate details</summary><div className="mt-2 max-h-72 space-y-2 overflow-auto">{row.previewJobs.map((job, candidateIndex) => <article key={`${job.title}-${candidateIndex}`} className="rounded border p-2"><div className="flex flex-wrap gap-2"><strong>{job.title || "Untitled notice"}</strong><span className="font-semibold">{job.action}</span><span>{Math.round((job.confidence || 0) * 100)}%</span></div><p className="mt-1">{job.reason}</p>{job.lastDate && <p>Last date: {job.lastDate}</p>}<div className="flex gap-2">{job.notificationLink && <a className="text-blue-700" href={job.notificationLink} target="_blank" rel="noreferrer">Notification</a>}{job.applyLink && <a className="text-blue-700" href={job.applyLink} target="_blank" rel="noreferrer">Apply</a>}</div></article>)}</div></details>}</td></tr>)}</tbody></table></div>}
       </section>
 
       <div className="overflow-x-auto rounded-2xl border bg-white shadow-sm">
