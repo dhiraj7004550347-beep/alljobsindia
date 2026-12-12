@@ -80,6 +80,7 @@ function recordUrls(value: unknown, base: string, key = "", output = new Map<str
 function recruitmentNotice(title: string) {
   if (
     resultOnlyTitle(title) ||
+    /\b(?:instructions? for (?:persons? with benchmark disabilities|pwbd)|locomotor disability instructions?)\b/i.test(title) ||
     /\b(?:answer keys?|admission certificate|city of examination|exam(?:ination)? schedule|exam(?:ination)? date|allocation|cancellation|postponed|representation|response sheet|document verification)\b/i.test(title)
   ) {
     return false;
